@@ -6,9 +6,9 @@ A multi-stage AI agent and FastAPI web service that resolves LinkedIn job postin
 
 The pipeline processes each LinkedIn job URL through three sequential stages:
 
-1. **Stage 1 — Company & Website Resolution (`app/stage1.py`)**: Normalizes the LinkedIn URL, extracts the numeric job ID, inspects public JSON-LD/meta tags, and falls back to Tavily search plus structured Gemini extraction (`Stage1CompanyInfo`) to identify the hiring company and official root domain.
-2. **Stage 2 — Career & ATS Candidate Discovery (`app/stage2.py`)**: Scans the company homepage and common career paths (`/careers`, `/jobs`, `/karriere`), extracts embedded ATS links (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, Workable, Personio, BambooHR, Recruitee, Teamtailor), derives root ATS board URLs, filters out third-party job aggregators, and ranks candidates (`CareerRankingResult`).
-3. **Stage 3 — Job Listings Verification (`app/stage3.py`)**: Fetches top candidate URLs, fast-paths verified ATS boards, and uses structured classification (`JobListingsVerification`) to distinguish active job boards (`success`) from general career landing pages (`partial`).
+1. **Stage 1 — Company & Website Resolution (`app/stage1.py`)**: Normalizes the LinkedIn URL, parses public metadata, and uses Tavily search plus Gemini extraction to identify the hiring company and official root domain.
+2. **Stage 2 — Career & ATS Discovery (`app/stage2.py`)**: Probes company career paths, extracts embedded ATS links (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, Workable, Personio, BambooHR, Recruitee, Teamtailor), filters out aggregators, and ranks candidates.
+3. **Stage 3 — Job Listings Verification (`app/stage3.py`)**: Fetches top candidates, fast-paths verified ATS boards, and classifies active job boards (`success`) versus general career landing pages (`partial`).
 
 ## Project Structure
 
@@ -31,45 +31,54 @@ linkedin-job-source-agent/
 └── requirements.txt
 ```
 
+## Local Setup
 
-## 💻 How to Run Locally
-
-1. Create and activate environment:
+1. **Create and activate environment**:
    ```bash
    conda create -n job-source-agent python=3.11 -y
    conda activate job-source-agent
    pip install -r requirements.txt
    ```
 
-2. Configure environment variables:
+2. **Configure environment variables**:
    ```bash
    cp .env.example .env
    ```
-Fill in GEMINI_API_KEY and TAVILY_API_KEY inside .env.
+   Fill in `GEMINI_API_KEY` and `TAVILY_API_KEY` inside `.env`.
 
-3. Run the FastAPI server:
+3. **Run the FastAPI server**:
    ```bash
    uvicorn app.main:app --reload
    ```
-Open http://127.0.0.1:8000/ in your browser.
+   Open `http://127.0.0.1:8000/` in your browser.
 
 ## API Usage
 
-* **Health check:** `GET /health` → `{"status": "ok"}`
-* **Batch resolution:** `POST /api/resolve`
-
-```json
-{
-  "urls": [
-    "[https://www.linkedin.com/jobs/view/4427787182/](https://www.linkedin.com/jobs/view/4427787182/)",
-    "[https://www.linkedin.com/jobs/view/4492978819/](https://www.linkedin.com/jobs/view/4492978819/)"
-  ]
-}
-```
+* **Health check**: `GET /health` $\rightarrow$ `{"status": "ok"}`
+* **Batch resolution**: `POST /api/resolve`
+  ```json
+  {
+    "urls": [
+      "https://www.linkedin.com/jobs/view/4427787182/",
+      "https://www.linkedin.com/jobs/view/4492978819/"
+    ]
+  }
+  ```
 
 ## Batch Evaluation
+
 Run the 20-URL evaluation benchmark:
-   ```bash
-   python scripts/eval_20.py
-   ```
-Timestamped JSON and CSV reports are saved under outputs/.
+
+```bash
+python scripts/eval_20.py
+```
+
+Timestamped JSON and CSV reports are saved under `outputs/`.
+
+## Deployment (Render)
+
+This repository includes a `render.yaml` Blueprint:
+
+1. Create a new **Blueprint** or **Web Service** on [Render](https://dashboard.render.com) connected to this GitHub repository.
+2. Add your secret `GEMINI_API_KEY` and `TAVILY_API_KEY` values in Render's **Environment** tab.
+3. Deploy and verify `https://<your-service>.onrender.com/health`.
