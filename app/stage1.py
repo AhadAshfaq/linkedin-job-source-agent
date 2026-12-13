@@ -263,15 +263,15 @@ def _tavily_search_snippets(
     tavily = TavilyClient(api_key=settings.tavily_api_key)
     queries: list[str] = []
     if job_id:
-        queries.append(f'"{job_id}" linkedin jobs')
-        queries.append(f'"{job_id}" company OR careers OR hiring')
-        queries.append(f"site:linkedin.com/jobs {job_id}")
+        queries.append(f'site:linkedin.com/jobs/view/{job_id}')
+        queries.append(f'"{job_id}" "linkedin.com/jobs"')
+        queries.append(f'"{job_id}" linkedin hiring OR jobs')
     else:
         queries.append(normalized_url)
     if company_hint:
         queries.append(f"{company_hint} official website")
     elif title_hint:
-        queries.append(f'"{title_hint}" linkedin jobs')
+        queries.append(f'"{title_hint}" site:linkedin.com/jobs')
 
     results: list[dict] = []
     seen_urls: set[str] = set()
@@ -347,10 +347,24 @@ def _disambiguate_with_gemini(
         safe_company = None
 
     snip_company, snip_title = _extract_company_from_snippets(search_snippets)
+
     if not safe_company and snip_company:
         safe_company = snip_company
     if not partial_title and snip_title:
         partial_title = snip_title
+
+    relevant_snippets = [
+        s
+        for s in search_snippets
+        if (
+            not job_id
+            or job_id in f"{s.get('url', '')} {s.get('title', '')} {s.get('content', '')}"
+        )
+        and "linkedin"
+        in f"{s.get('url', '')} {s.get('title', '')} {s.get('content', '')}".lower()
+    ]
+    if relevant_snippets:
+        search_snippets = relevant_snippets
 
     if not settings.gemini_api_key:
         return Stage1CompanyInfo(
@@ -364,9 +378,11 @@ def _disambiguate_with_gemini(
     client = genai.Client(api_key=settings.gemini_api_key)
     prompt = (
         "Identify the hiring company's name (never a city, region, or country), "
-        "official root website (https://...), and job title from the inputs below. "
-        "Exclude linkedin.com, job boards/ATS hosts, and social media domains from "
-        "company_website. Return null for any field not supported by the evidence.\n\n"
+        "official root website (https://...), and job title ONLY if the evidence "
+        "clearly corresponds to this specific LinkedIn job posting/ID. If the search "
+        "results are unrelated pages that do not describe this LinkedIn job, return null "
+        "for company_name and company_website. Exclude linkedin.com, job boards/ATS hosts, "
+        "and social media domains from company_website.\n\n"
         f"LinkedIn URL: {normalized_url}\n"
         f"Job ID: {job_id or 'unknown'}\n"
         f"Partial Company Name: {safe_company or 'unknown'}\n"
