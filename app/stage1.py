@@ -263,13 +263,13 @@ def _tavily_search_snippets(
     tavily = TavilyClient(api_key=settings.tavily_api_key)
     queries: list[str] = []
     if job_id:
-        queries.append(f'site:linkedin.com/jobs/view/{job_id}')
-        queries.append(f'"{job_id}" "linkedin.com/jobs"')
-        queries.append(f'"{job_id}" linkedin hiring OR jobs')
+        queries.append(f"site:linkedin.com/jobs/view/{job_id}")
+        queries.append(f'"{job_id}" linkedin jobs')
+        queries.append(f'"{job_id}" site:linkedin.com')
     else:
         queries.append(normalized_url)
     if company_hint:
-        queries.append(f"{company_hint} official website")
+        queries.append(f'"{company_hint}" official website')
     elif title_hint:
         queries.append(f'"{title_hint}" site:linkedin.com/jobs')
 
@@ -377,18 +377,18 @@ def _disambiguate_with_gemini(
 
     client = genai.Client(api_key=settings.gemini_api_key)
     prompt = (
-        "Identify the hiring company's name (never a city, region, or country), "
-        "official root website (https://...), and job title ONLY if the evidence "
-        "clearly corresponds to this specific LinkedIn job posting/ID. If the search "
-        "results are unrelated pages that do not describe this LinkedIn job, return null "
-        "for company_name and company_website. Exclude linkedin.com, job boards/ATS hosts, "
-        "and social media domains from company_website.\n\n"
-        f"LinkedIn URL: {normalized_url}\n"
-        f"Job ID: {job_id or 'unknown'}\n"
-        f"Partial Company Name: {safe_company or 'unknown'}\n"
-        f"Partial Website: {partial_website or 'unknown'}\n"
-        f"Partial Job Title: {partial_title or 'unknown'}\n"
-        f"Search Results JSON: {json.dumps(search_snippets, ensure_ascii=False)}"
+    "Identify the hiring company's name (never a city, region, or country), "
+    "official root website (https://...), and job title from the inputs below. "
+    "Only return a company or website when supported by the search results or "
+    "partial hints; do not guess an unrelated company if the snippets are "
+    "completely unrelated. Exclude linkedin.com, job boards/ATS hosts, and "
+    "social media domains from company_website.\n\n"
+    f"LinkedIn URL: {normalized_url}\n"
+    f"Job ID: {job_id or 'unknown'}\n"
+    f"Partial Company Name: {safe_company or 'unknown'}\n"
+    f"Partial Website: {partial_website or 'unknown'}\n"
+    f"Partial Job Title: {partial_title or 'unknown'}\n"
+    f"Search Results JSON: {json.dumps(search_snippets, ensure_ascii=False)}"
     )
 
     try:
