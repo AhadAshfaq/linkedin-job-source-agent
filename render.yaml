@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: linkedin-job-source-agent
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "15.0"
+      - key: MAX_CONCURRENCY
+        value: "1"
+      - key: GEMINI_MIN_INTERVAL_SECONDS
+        value: "2.2"
