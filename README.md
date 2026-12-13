@@ -2,12 +2,16 @@
 
 A multi-stage AI agent and FastAPI web service that resolves LinkedIn job posting URLs (`1` to `10` per batch) into verified official company websites, career portals, and direct Applicant Tracking System (ATS) job boards.
 
+- **Live Web UI:** https://linkedin-job-source-agent-wp19.onrender.com
+- **Health Check:** https://linkedin-job-source-agent-wp19.onrender.com/health
+- **Note:** Hosted on Render's free tier; the first request after inactivity may take ~20–50 seconds to spin up.
+
 ## Architecture
 
 The pipeline processes each LinkedIn job URL through three sequential stages:
 
 1. **Stage 1 — Company & Website Resolution (`app/stage1.py`)**: Normalizes the LinkedIn URL, parses public metadata, and uses Tavily search plus Gemini extraction to identify the hiring company and official root domain.
-2. **Stage 2 — Career & ATS Discovery (`app/stage2.py`)**: Probes company career paths, extracts embedded ATS links (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, Workable, Personio, BambooHR, Recruitee, Teamtailor), filters out aggregators, and ranks candidates.
+2. **Stage 2 — Career & ATS Discovery (`app/stage2.py`)**: Probes company career paths, extracts embedded ATS links (Ashby, Greenhouse, Lever, Workday, SmartRecruiters, Workable, Personio, BambooHR, Recruitee, Teamtailor), filters out aggregators, and ranks candidates with company-ownership verification.
 3. **Stage 3 — Job Listings Verification (`app/stage3.py`)**: Fetches top candidates, fast-paths verified ATS boards, and classifies active job boards (`success`) versus general career landing pages (`partial`).
 
 ## Project Structure
@@ -59,8 +63,8 @@ linkedin-job-source-agent/
   ```json
   {
     "urls": [
-      "https://www.linkedin.com/jobs/view/4427787182/",
-      "https://www.linkedin.com/jobs/view/4492978819/"
+      "[https://www.linkedin.com/jobs/view/4427787182/](https://www.linkedin.com/jobs/view/4427787182/)",
+      "[https://www.linkedin.com/jobs/view/4492978819/](https://www.linkedin.com/jobs/view/4492978819/)"
     ]
   }
   ```
@@ -79,6 +83,6 @@ Timestamped JSON and CSV reports are saved under `outputs/`.
 
 This repository includes a `render.yaml` Blueprint:
 
-1. Create a new **Blueprint** or **Web Service** on [Render](https://dashboard.render.com) connected to this GitHub repository.
-2. Add your secret `GEMINI_API_KEY` and `TAVILY_API_KEY` values in Render's **Environment** tab.
-3. Deploy and verify `https://<your-service>.onrender.com/health`.
+1. Create a new Blueprint or Web Service on Render connected to this GitHub repository.
+2. Add your secret GEMINI_API_KEY and TAVILY_API_KEY values in Render's Environment tab.
+3. Deploy and verify https://linkedin-job-source-agent-wp19.onrender.com/health.
