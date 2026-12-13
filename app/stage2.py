@@ -188,6 +188,17 @@ def _company_tokens(company_name: str | None) -> list[str]:
         if t.lower() not in stop
     ]
 
+def _ats_matches_company(url: str, company_name: str | None) -> bool:
+    """Return True if an ATS URL's subdomain or root path slug matches the company."""
+    tokens = _company_tokens(company_name)
+    if not tokens:
+        return True
+    parsed = urlparse(url)
+    host = parsed.netloc.lower()
+    first_seg = next((p.lower() for p in parsed.path.split("/") if p), "")
+    slug_target = f"{host} {first_seg}"
+    return any(tok in slug_target for tok in tokens)
+
 def _heuristic_score(
     url: str, label: str = "", company_name: str | None = None
 ) -> float:
@@ -202,9 +213,9 @@ def _heuristic_score(
     if tokens:
         url_slug_area = f"{host} {path}"
         if any(tok in url_slug_area for tok in tokens):
-            score += 0.3
+            score += 0.35
         elif _is_ats_domain(url):
-            score -= 0.35
+            score -= 0.85
 
     if _is_ats_domain(url):
         score += 0.65
@@ -304,6 +315,10 @@ def _tavily_career_search(
     queries: list[str] = []
     if domain:
         queries.append(f"site:{domain} careers or jobs")
+    if domain:
+        sld = domain.split(".")[0]
+        if len(sld) >= 3:
+            queries.append(f"site:{sld}.jobs OR site:careers.{domain} OR site:jobs.{domain}")
     if company_name:
         queries.append(f'"{company_name}" careers or jobs or "open positions"')
         queries.append(
@@ -322,6 +337,8 @@ def _tavily_career_search(
             for item in resp.get("results", []):
                 url = (item.get("url") or "").strip()
                 if not _is_valid_http_url(url):
+                    continue
+                if _is_ats_domain(url) and not _ats_matches_company(url, company_name):
                     continue
                 title = (item.get("title") or "").strip()[:100]
                 snippet = (item.get("content") or "").strip()[:160]
@@ -485,7 +502,9 @@ def discover_career_candidates(
         {"url": url, "context": label} for url, label in sorted_by_heuristic
     ]
 
-    ats_candidates_count = sum(1 for u in candidates if _is_ats_domain(u))
+    matched_ats_urls = [
+        u for u in candidates if _is_ats_domain(u) and _ats_matches_company(u, company_name)]
+    ats_candidates_count = len(matched_ats_urls)
     if ats_candidates_count >= 2:
         fast_ranked = [
             RankedCareerCandidate(

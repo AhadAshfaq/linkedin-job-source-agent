@@ -364,6 +364,31 @@ def verify_job_listings_candidates(
                 continue
 
             summary = _build_compact_page_summary(final_url, resp.text)
+            company_tokens = [
+                t.lower()
+                for t in re.findall(r"[A-Za-z0-9]{3,}", company_name or "")
+                if t.lower()
+                not in {"gmbh", "inc", "ltd", "corp", "group", "und", "and", "the", "ag", "se"}
+            ]
+            ats_owner_ok = (
+                not company_tokens
+                or any(
+                    tok in f"{final_url} {summary.get('title', '')}".lower()
+                    for tok in company_tokens
+                )
+            )
+            if (
+                ats_from_url
+                and ats_owner_ok
+                and len((summary.get("text_excerpt") or "").strip()) >= 40
+            ):
+                job_listings_url = final_url
+                if not career_page_url:
+                    career_page_url = final_url
+                notes.append(
+                    f"{final_url}:kind=job_listings_or_ats,listings=True,fast_path_ats={ats_from_url}"
+                )
+                break
             if ats_from_url and len((summary.get("text_excerpt") or "").strip()) >= 40:
                 job_listings_url = final_url
                 if not career_page_url:
