@@ -63,8 +63,8 @@ linkedin-job-source-agent/
   ```json
   {
     "urls": [
-      "[https://www.linkedin.com/jobs/view/4427787182/](https://www.linkedin.com/jobs/view/4427787182/)",
-      "[https://www.linkedin.com/jobs/view/4492978819/](https://www.linkedin.com/jobs/view/4492978819/)"
+      "https://www.linkedin.com/jobs/view/4427787182/",
+      "https://www.linkedin.com/jobs/view/4492978819/"
     ]
   }
   ```
